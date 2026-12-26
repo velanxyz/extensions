@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "yt-max",
+  "version": "1.0",
+  "description": "Max YouTube quality.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["player.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

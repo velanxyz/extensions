@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>tab-eq</title>
+  <script type="module" src="popup.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#fff, #161616);
+      --ink: light-dark(#161616, #ededed);
+      --sub: light-dark(#696969, #a0a0a0);
+      --line: light-dark(#d5d5d5, #424242);
+      --faint: light-dark(#ededed, #282828);
+      font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { width: 464px; margin: 0; }
+    button, input, fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      background: none;
+      border: none;
+    }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
+    #plot { position: relative; height: 150px; touch-action: none; user-select: none; }
+    #plot svg { width: 100%; height: 100%; pointer-events: none; }
+    #plot text { font-size: 11px; fill: var(--sub); text-anchor: middle; }
+    #plot .point {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      touch-action: none;
+    }
+    #plot .point:active { cursor: grabbing; }
+    .point::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--paper);
+      border: 1.25px solid var(--ink);
+    }
+    .point:is(.selected, :hover)::before {
+      width: 9px;
+      height: 9px;
+      background: var(--ink);
+      border: 2px solid var(--paper);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .point.selected { z-index: 1; }
+    #bar, #values, label { display: flex; align-items: center; }
+    #bar { gap: 8px; padding: 7px 13px 10px 11px; }
+    #values { gap: 7px; }
+    label { align-items: baseline; gap: 4px; color: var(--sub); font-size: 12px; }
+    button {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      flex: none;
+      cursor: pointer;
+    }
+    button svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #reset, #toggle[aria-pressed=false] { color: var(--sub); }
+    #toggle[aria-pressed=false]::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 1px;
+      background: var(--ink);
+      transform: rotate(-45deg);
+    }
+    body:has(#toggle[aria-pressed=false]) #plot { opacity: .42; }
+    #bar button:hover, input[type=text]:is(:focus, :hover) {
+      background: var(--faint);
+      border-radius: 3px;
+      color: var(--ink);
+    }
+    input[type=text] {
+      color: var(--ink);
+      text-align: right;
+      width: 5.35ch;
+      font-size: 13px;
+      height: 26px;
+    }
+    #volume-value { width: 40px; }
+    #volume {
+      appearance: none;
+      flex: 1;
+      max-width: 145px;
+      margin-left: auto;
+      height: 30px;
+      cursor: pointer;
+    }
+    #volume::-webkit-slider-runnable-track {
+      height: 2px;
+      background: linear-gradient(to right, var(--ink) var(--level), var(--line) var(--level));
+    }
+    #volume::-webkit-slider-thumb {
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      margin-top: -4px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    #error { margin: 0; padding: 0 16px 12px; overflow-wrap: anywhere; }
+    #error:empty { display: none; }
+  </style>
+</head>
+<body>
+  <fieldset id="controls" aria-label="Эквалайзер" disabled>
+    <div id="plot">
+      <svg aria-hidden="true">
+        <line x1="21" x2="443" y1="69" y2="69" stroke="var(--faint)"/>
+        <path id="curve" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <g transform="translate(0 139)">
+          <text x="21">20</text>
+          <text x="162">200</text>
+          <text x="302">2k</text>
+          <text x="443">20k</text>
+        </g>
+      </svg>
+    </div>
+    <div id="bar">
+      <button id="toggle" type="button" aria-label="Подключение" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10 M6 5a9 9 0 1 0 12 0"/></svg>
+      </button>
+      <button id="reset" type="button" aria-label="Сбросить полосы" title="Сбросить полосы">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6 M3.5 10a9 9 0 1 1 1.5 8"/></svg>
+      </button>
+      <div id="values" hidden>
+        <label><input id="frequency" type="text" inputmode="numeric" aria-label="Частота в герцах">Гц</label>
+        <label><input id="gain" type="text" inputmode="decimal" aria-label="Усиление в децибелах">дБ</label>
+      </div>
+      <input id="volume" type="range" min="0" max="200" value="100" list="unity" aria-label="Громкость">
+      <datalist id="unity"><option value="100"></option></datalist>
+      <input id="volume-value" type="text" inputmode="numeric" aria-label="Громкость в процентах">
+    </div>
+  </fieldset>
+  <p id="error" role="alert"></p>
+</body>
+</html>

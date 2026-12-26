@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "tab-eq",
+  "version": "1.0",
+  "description": "Per-tab equalizer.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabCapture", "offscreen", "storage"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "tab-eq" }
+}
